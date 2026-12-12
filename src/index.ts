@@ -15,6 +15,7 @@ import {
   resolveOAuthCredential,
 } from "./oauth";
 import { syncConfiguredProviders } from "./provider-registry";
+import { registerModelRefresh } from "./model-refresh";
 import {
   readConfig,
   writeConfig,
@@ -32,6 +33,7 @@ import * as os from "node:os";
 
 export default function (pi: ExtensionAPI) {
   syncConfiguredProviders(pi, repairConfig());
+  registerModelRefresh(pi);
   pi.registerCommand("provider-setup", {
     description: "Manage custom LLM providers and models",
     handler: async (_a, ctx) => {

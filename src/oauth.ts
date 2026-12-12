@@ -64,7 +64,7 @@ export async function resolveOAuthCredential(
   const oauth = builtinOAuthProvider(providerId, config, oauthProvider).auth.oauth;
   if (!oauth) throw new Error(`${oauthProviderLabel(oauthProvider)} OAuth is not available in this Pi version.`);
   if (oauthJsonPath?.trim()) return refreshOAuthCredentialFile(providerId, oauthProvider, oauthJsonPath, oauth, credential, signal);
-  const refreshed = await oauth.refresh(credential, signal);
+  const refreshed = await oauth.refresh(credential, signal ?? new AbortController().signal);
   writeStoredOAuthCredential(providerId, refreshed);
   return refreshed;
 }
@@ -86,7 +86,7 @@ export async function loginStoredOAuthProvider(
 ): Promise<void> {
   const oauth = builtinOAuthProvider(providerId, config, oauthProvider).auth.oauth;
   if (!oauth) throw new Error(`${oauthProviderLabel(oauthProvider)} OAuth is not available in this Pi version.`);
-  const credential = await oauth.login(interaction);
+  const credential = await oauth.login({ ...interaction, signal: interaction.signal ?? new AbortController().signal });
   writeStoredOAuthCredential(providerId, credential);
 }
 
@@ -169,7 +169,7 @@ async function refreshOAuthCredentialFile(
 ): Promise<OAuthCredential> {
   const filePath = resolveOAuthJsonPath(oauthJsonPath);
   const data = JSON.parse(await fsp.readFile(filePath, "utf-8"));
-  const refreshed = await oauth.refresh(credential, signal);
+  const refreshed = await oauth.refresh(credential, signal ?? new AbortController().signal);
   await fsp.writeFile(filePath, JSON.stringify(replaceCredentialInJson(data, refreshed, { providerId, oauthProvider }), null, 2) + "\n", {
     encoding: "utf-8",
     mode: 0o600,

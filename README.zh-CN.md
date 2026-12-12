@@ -98,6 +98,18 @@ OAuth 凭据支持外部 JSON 文件、直接粘贴 JSON，或使用 Pi 自己�
 
 候选模型只有在选中后才会保存。已有 Provider 的模型编辑会自动保存。
 
+### 刷新服务端新增模型
+
+OpenAI 兼容 API Key Provider 可以直接执行：
+
+```text
+/provider-refresh magpie
+```
+
+省略 Provider ID 会逐个刷新配置的 Provider。刷新仅追加服务端 `/models` 实际返回的新 ID，保留已有模型、手工元数据及其他 Provider；不会自动启用目录推荐，也不会删除服务端暂时不再列出的模型。失败时保留原列表。新增模型优先使用服务端返回的上下文、输出上限、推理能力和输入模态，其余信息由 Pi 内置目录补充。
+
+若需在会话启动或 `/reload` 时自动刷新，在对应的 `models.json` Provider 中设置 `"autoDiscoverModels": true`。默认关闭，OAuth Provider 仍使用 `/provider-setup`。刷新通过 Pi 解析 API Key、环境变量、命令引用及请求 Header，不会把这些凭据写入新模型。
+
 ## 配置文件与安全
 
 Provider 配置保存在：

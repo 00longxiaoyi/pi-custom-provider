@@ -25,6 +25,8 @@ export interface ProviderConfig {
   baseUrl: string;
   api: KnownApi;
   apiKey?: string;
+  /** Opt in to appending live OpenAI-compatible models at session startup/reload. */
+  autoDiscoverModels?: boolean;
   /** Plugin-owned OAuth flow. Do not use models.json's built-in `oauth` field; Pi only accepts it for Radius. */
   oauthProvider?: KnownProvider;
   /** Optional OAuth credential JSON path. Empty means use the provider ID's stored Pi OAuth credential. */

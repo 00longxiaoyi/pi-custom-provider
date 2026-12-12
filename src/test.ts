@@ -806,13 +806,17 @@ function assert(cond: boolean, msg: string) {
 
 // ─── Complete model presets are ranked and explicitly applied ──
 {
-  const presets = listModelPresets("openai-completions", "360-deepseek-v4-flash");
+  // Catalogs evolve independently of this extension; exercise a currently shipped model.
+  const presetId = listModelPresets("openai-completions", "")
+    .find((preset) => !preset.modelId.includes("/") && preset.modelId.length >= 6)!.modelId;
+  const actualId = `360-${presetId}`;
+  const presets = listModelPresets("openai-completions", actualId);
   assert(
-    presets.some((preset) => preset.modelId === "deepseek-v4-flash" && preset.recommended),
+    presets.some((preset) => preset.modelId === presetId && preset.recommended),
     "vendor-prefixed model IDs suggest the matching pi-ai model preset",
   );
-  const expected = listModelPresets("openai-completions", "360-deepseek-v4-flash", "deepseek-v4-flash")[0];
-  assert(!!expected, "the DeepSeek model preset can be filtered");
+  const expected = listModelPresets("openai-completions", actualId, presetId)[0];
+  assert(!!expected, "the model preset can be filtered");
 
   const s = createWizardState([]);
   s.step = "select_models";
@@ -820,8 +824,8 @@ function assert(cond: boolean, msg: string) {
   s.selectModelsFrom = "edit_models";
   s.discoveredModels = [
     {
-      id: "360-deepseek-v4-flash",
-      name: "360-deepseek-v4-flash",
+      id: actualId,
+      name: actualId,
       reasoning: false,
       input: ["text"],
       contextWindow: 128000,
@@ -835,7 +839,7 @@ function assert(cond: boolean, msg: string) {
   handleWizardInput(s, "p");
   assert(s.step === "model_preset", "p opens the complete model preset picker");
   handleWizardInput(s, "/");
-  for (const char of "deepseek-v4-flash") handleWizardInput(s, char);
+  for (const char of presetId) handleWizardInput(s, char);
   const presetSave = handleWizardInput(s, mockEnter());
   assert(s.step === "edit_model", "enter applies the selected preset and returns to model editing");
   assert(presetSave?.type === "save_models", "applying a preset auto-saves an existing model");
@@ -853,10 +857,10 @@ function assert(cond: boolean, msg: string) {
     s.editThinkingMap === (expected?.model.thinkingLevelMap ? JSON.stringify(expected.model.thinkingLevelMap) : ""),
     "preset copies the thinking-level map",
   );
-  assert(s.modelPresetLabel.includes("deepseek-v4-flash"), "the applied model preset remains visible");
+  assert(s.modelPresetLabel.includes(presetId), "the applied model preset remains visible");
 
   assert(s.step === "edit_model", "auto-saving a preset keeps the editor open for further changes");
-  assert(s.discoveredModels[0].id === "360-deepseek-v4-flash", "applying a preset preserves the callable model ID");
+  assert(s.discoveredModels[0].id === actualId, "applying a preset preserves the callable model ID");
   assert(s.discoveredModels[0].name === expected?.model.name, "saving writes the preset model name");
   assert(s.discoveredModels[0].contextWindow === expected?.model.contextWindow, "saving writes preset limits");
   assert(

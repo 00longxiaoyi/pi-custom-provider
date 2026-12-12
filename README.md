@@ -97,6 +97,12 @@ The wizard can:
 
 Candidates are suggestions only until selected. Existing provider model edits are saved automatically.
 
+### Refresh newly available models
+
+Run `/provider-refresh magpie` to append live models for an OpenAI-compatible API-key provider, or omit the provider ID to refresh configured providers in turn. Only IDs returned by the provider's `/models` endpoint are added. Existing models and hand-edited metadata remain intact, catalog-only suggestions are excluded, and failed requests retain the saved list. New models use server-provided context/output limits, reasoning and input modalities, with Pi's catalog supplying missing metadata.
+
+Set `"autoDiscoverModels": true` on a provider in `models.json` to opt into refresh at session startup and `/reload`. This defaults to off; OAuth providers continue using `/provider-setup`. Pi resolves authentication, including environment/command references and headers; credentials are never copied into discovered model definitions.
+
 ### Files and security
 
 Provider configuration is stored in:

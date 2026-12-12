@@ -12,7 +12,16 @@ const CODEX_ORIGINATOR = "codex_cli_rs";
 // ─── External API response types ─────────────────────────────────
 
 interface OpenAIModelsResp {
-  data?: Array<{ id: string }>;
+  data?: Array<{
+    id: string;
+    name?: string;
+    context_window?: number;
+    context_length?: number;
+    max_output_tokens?: number;
+    max_completion_tokens?: number;
+    reasoning?: boolean;
+    input_modalities?: string[];
+  }>;
 }
 interface CodexModelsResp {
   models?: Array<{
@@ -221,9 +230,44 @@ async function discoverNative(
 
 // ─── OpenAI-compatible ───────────────────────────────────────────
 
-async function discoverOpenAI(baseUrl: string, apiKey: string): Promise<DiscoveredModel[]> {
-  const r = await get<OpenAIModelsResp>(`${baseUrl}/models`, bearer(apiKey));
-  return (r?.data || []).filter((m) => m.id?.trim()).map((m) => ({ id: m.id.trim(), name: m.id.trim() }));
+export async function discoverOpenAIModels(
+  providerId: string,
+  provider: ProviderConfig,
+  apiKey = "",
+  options: { headers?: Record<string, string>; signal?: AbortSignal } = {},
+): Promise<DiscoveredModel[]> {
+  if (!usesAuthHeader(provider.api)) {
+    throw new Error("Model refresh currently supports OpenAI-compatible API-key providers. Use /provider-setup for this API.");
+  }
+  const native = await discoverOpenAI(provider.baseUrl, apiKey, options);
+  // Only the live endpoint establishes availability; catalog entries enrich metadata.
+  return recommendModels(native, providerId, provider).filter((model) => model.suggestedBy !== "base-url");
+}
+
+async function discoverOpenAI(
+  baseUrl: string,
+  apiKey: string,
+  options: { headers?: Record<string, string>; signal?: AbortSignal } = {},
+): Promise<DiscoveredModel[]> {
+  const response = await fetchTimeout(`${baseUrl.replace(/\/+$/, "")}/models`, {
+    headers: { ...bearer(apiKey), ...options.headers },
+    signal: options.signal
+      ? AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), options.signal])
+      : AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`Model discovery failed: HTTP ${response.status}`);
+  const r = (await response.json()) as OpenAIModelsResp;
+  if (!Array.isArray(r.data)) throw new Error("Invalid model catalog: expected a data array.");
+  const positive = (value: unknown): number | undefined =>
+    typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+  return r.data.filter((m) => typeof m?.id === "string" && m.id.trim()).map((m) => ({
+    id: m.id.trim(),
+    name: m.name || m.id.trim(),
+    contextWindow: positive(m.context_window) ?? positive(m.context_length),
+    maxTokens: positive(m.max_output_tokens) ?? positive(m.max_completion_tokens),
+    reasoning: typeof m.reasoning === "boolean" ? m.reasoning : undefined,
+    input: m.input_modalities ? inputFilter(m.input_modalities) : undefined,
+  }));
 }
 
 async function discoverCodexModels(baseUrl: string, accessToken: string, accountId?: string): Promise<DiscoveredModel[]> {
@@ -800,7 +844,8 @@ async function fetchTimeout(url: string, init?: RequestInit, ms = TIMEOUT_MS): P
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms);
   try {
-    return await fetch(url, { ...init, signal: ctrl.signal });
+    const signal = init?.signal ? AbortSignal.any([ctrl.signal, init.signal]) : ctrl.signal;
+    return await fetch(url, { ...init, signal });
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") throw new Error(`Timeout after ${ms}ms: ${url}`);
     throw err;

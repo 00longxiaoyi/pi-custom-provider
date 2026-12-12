@@ -29,6 +29,7 @@
     "src/index.ts",
     "src/discovery.ts",
     "src/models-config.ts",
+    "src/model-refresh.ts",
     "src/oauth.ts",
     "src/pi-catalog.ts",
     "src/provider-registry.ts",
@@ -38,8 +39,8 @@
     "assets/cover.png"
   ],
   "scripts": {
-    "test": "npx tsx src/test.ts && npx tsx src/e2e.ts",
-    "typecheck": "npx -p typescript tsc --noEmit --skipLibCheck --moduleResolution bundler --module esnext --target es2022 --allowImportingTsExtensions src/index.ts src/oauth.ts src/pi-catalog.ts src/provider-registry.ts src/provider-flow.ts src/wizard.ts src/models-config.ts src/discovery.ts",
+    "test": "npx tsx src/test.ts && npx tsx src/e2e.ts && npx tsx --test src/model-refresh.test.ts",
+    "typecheck": "npx -p typescript tsc --noEmit --skipLibCheck --moduleResolution bundler --module esnext --target es2022 --allowImportingTsExtensions src/index.ts src/oauth.ts src/pi-catalog.ts src/provider-registry.ts src/provider-flow.ts src/wizard.ts src/models-config.ts src/discovery.ts src/model-refresh.ts",
     "pack:check": "npm pack --dry-run"
   },
   "engines": {
